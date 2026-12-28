@@ -137,6 +137,7 @@ class Color{
 	_hue = 0;  // 0 - 360
 	_saturation = 0;  // 0 - 100
 	_lightness = 0;  // 0 - 100
+	_useHSV = false;
 	_brightness = 0;  // 0 - 100
 	_alpha = 1;  // 0 - 1
 	
@@ -295,6 +296,7 @@ class Color{
 	};
 
 	_RGB2HSL(){
+		this._useHSV = false;
 
 		var r = this._red / 255;
 		var g = this._green / 255;
@@ -396,11 +398,13 @@ class Color{
 		this._INT2HEX();  // populate HEX values
 	};
 	_HSLUpdated(){
+		this._useHSV = false;
 		this._HSL2RGB();  // populate RGB values
 		this._RGB2INT();  // populate INT values
 		this._INT2HEX();  // populate HEX values
 	};
 	_HSVUpdated(){
+		this._useHSV = true;
 		this._HSV2RGB();  // populate RGB values
 		this._RGB2INT();  // populate INT values
 		this._INT2HEX();  // populate HEX values
@@ -494,7 +498,7 @@ class Color{
 	* color.hue(280);
 	*/
 	hue(value?: number) : number{
-		return this._handle('_hue', value, Color.Events.HSL_UPDATED);
+		return this._handle('_hue', value, this._useHSV ? Color.Events.HSV_UPDATED : Color.Events.HSL_UPDATED);
 	};
 	
 	/**
@@ -507,7 +511,7 @@ class Color{
 	* color.saturation(280);
 	*/
 	saturation(value?: number) : number{
-		return this._handle('_saturation', value, Color.Events.HSL_UPDATED);
+		return this._handle('_saturation', value, this._useHSV ? Color.Events.HSV_UPDATED : Color.Events.HSL_UPDATED);
 	};
 	
 	/**
@@ -553,7 +557,9 @@ class Color{
 	_handle(prop : string, value?: number, event?: string) : any{
 		if(typeof (this as any)[prop] != 'undefined'){
 			if(typeof value != 'undefined'){
-				if(value != (this as any)[prop]){
+				var modelChanged = (prop === '_brightness' && !this._useHSV) ||
+					(prop === '_lightness' && this._useHSV);
+				if(modelChanged || value != (this as any)[prop]){
 					(this as any)[prop] = value;
 					if(event){
 						this.broadcast(event);
