@@ -136,6 +136,7 @@ var Color = (function(window){
 	Color.prototype._hue = 0;  // 0 - 360
 	Color.prototype._saturation = 0;  // 0 - 100
 	Color.prototype._lightness = 0;  // 0 - 100
+	Color.prototype._useHSV = false;
 	Color.prototype._brightness = 0;  // 0 - 100
 	Color.prototype._alpha = 1;  // 0 - 1
 	
@@ -291,6 +292,7 @@ var Color = (function(window){
 	};
 
 	Color.prototype._RGB2HSL = function(){
+		this._useHSV = false;
 
 		var r = this._red / 255;
 		var g = this._green / 255;
@@ -392,11 +394,13 @@ var Color = (function(window){
 		this._INT2HEX();  // populate HEX values
 	};
 	Color.prototype._HSLUpdated = function(){
+		this._useHSV = false;
 		this._HSL2RGB();  // populate RGB values
 		this._RGB2INT();  // populate INT values
 		this._INT2HEX();  // populate HEX values
 	};
 	Color.prototype._HSVUpdated = function(){
+		this._useHSV = true;
 		this._HSV2RGB();  // populate RGB values
 		this._RGB2INT();  // populate INT values
 		this._INT2HEX();  // populate HEX values
@@ -490,7 +494,7 @@ var Color = (function(window){
 	* color.hue(280);
 	*/
 	Color.prototype.hue = function(value){
-		return this._handle('_hue', value, Events.HSL_UPDATED);
+		return this._handle('_hue', value, this._useHSV ? Events.HSV_UPDATED : Events.HSL_UPDATED);
 	};
 	
 	/**
@@ -503,7 +507,7 @@ var Color = (function(window){
 	* color.saturation(280);
 	*/
 	Color.prototype.saturation = function(value){
-		return this._handle('_saturation', value, Events.HSL_UPDATED);
+		return this._handle('_saturation', value, this._useHSV ? Events.HSV_UPDATED : Events.HSL_UPDATED);
 	};
 	
 	/**
@@ -549,7 +553,9 @@ var Color = (function(window){
 	Color.prototype._handle = function(prop, value, event){
 		if(typeof this[prop] != 'undefined'){
 			if(typeof value != 'undefined'){
-				if(value != this[prop]){
+				var modelChanged = (prop === '_brightness' && !this._useHSV) ||
+					(prop === '_lightness' && this._useHSV);
+				if(modelChanged || value != this[prop]){
 					this[prop] = value;
 					if(event){
 						this.broadcast(event);
